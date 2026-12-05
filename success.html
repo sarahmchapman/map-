@@ -12,7 +12,7 @@
 (function(){var t=null;try{t=localStorage.getItem('ea_theme');}catch(e){}
   var mq=window.matchMedia('(prefers-color-scheme: dark)');
   function apply(){var d=t?t==='dark':mq.matches;document.documentElement.setAttribute('data-theme',d?'dark':'light');
-    var b=document.querySelectorAll('.theme-btn');for(var i=0;i<b.length;i++)b[i].textContent=d?'☀ Light':'☾ Dark';
+    var b=document.querySelectorAll('.theme-btn');for(var i=0;i<b.length;i++)b[i].innerHTML=d?'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>Light':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Dark';
     try{document.dispatchEvent(new Event('ea-theme'));}catch(e){}}
   apply();if(mq.addEventListener)mq.addEventListener('change',apply);document.addEventListener('DOMContentLoaded',apply);
   window.toggleTheme=function(){t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';try{localStorage.setItem('ea_theme',t);}catch(e){}apply();};
@@ -61,6 +61,8 @@ html[data-theme="dark"]{
 }
 .theme-btn{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);background:transparent;border:.5px solid var(--paper-3);border-radius:22px;padding:0 .9rem;min-height:44px;display:inline-flex;align-items:center;cursor:pointer;flex-shrink:0}
 .theme-btn:hover{border-color:var(--gold);color:var(--gold)}
+/* Line icons on the Light/Dark button (drawn, so phones can't turn them into emoji) */
+.ic{width:13px;height:13px;margin-right:.45rem;flex-shrink:0;vertical-align:-2px}
 .site-header{position:relative}
 .site-header .theme-btn{position:absolute;right:1rem;top:50%;transform:translateY(-50%)}
 @media(max-width:480px){.site-header .site-wordmark{letter-spacing:.2em}.site-header .theme-btn{right:.6rem;padding:0 .7rem}}
@@ -71,7 +73,7 @@ html[data-theme="dark"]{
 
 <header class="site-header">
   <a class="site-wordmark" href="/">elsewhere<span class="astro">astro</span></a>
-  <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Switch between light and dark">☾ Dark</button>
+  <button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Switch between light and dark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Dark</button>
 </header>
 
 <div class="wrap">
