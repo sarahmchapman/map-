@@ -2072,17 +2072,31 @@ function openCard(cityName,planet,ltype,_lat,_lng,powerZone){
     square:{MC:'In your public life and career here, that friction becomes visible — drive and resistance play out where people can see it.',IC:'In your home life and private world here, it surfaces in what you carry and what you\'re working through.',ASC:'In how you come across to people here, the tension is right on the surface — an intensity that\'s hard to ignore.',DSC:'In your closest relationships here, people tend to mirror that friction back — it\'s rarely comfortable but rarely dull.'},
     opposition:{MC:'In your public life and career here, that tension plays out openly — one pull against another, both real.',IC:'In your home life and private world here, it surfaces between what you need and what you allow yourself.',ASC:'In how you come across to people here, the competing pulls are immediately visible — others sense the tension in you.',DSC:'In your closest relationships here, people tend to embody one side of that tension and hold it up for you.'}
   };
-  function _buildAspectText(a,plt,lt){
-    var other=a.p1===plt?a.p2:a.p1;
-    var key1=plt+'-'+other+'-'+a.type,key2=other+'-'+plt+'-'+a.type;
-    var gen=_aspG[key1]||_aspG[key2]||'';
-    var angleCtx=(_aspAngle[a.type]||{})[lt]||'';
-    if(!gen)return '';
-    return '<p style="margin:0 0 .7rem;font-family:var(--serif);font-size:0.95rem;color:var(--ink-2);line-height:1.65;font-weight:500">'+gen+' '+angleCtx+'</p>';
+  // Your chart here (Dec 5, 2026): every aspect this planet makes in your chart,
+  // by name, each closed until tapped. The meaning is the hand-written sentence
+  // when there is one, otherwise the same writer the reading page uses
+  // (/api/describe-aspect), fetched the first time the row is opened.
+  var personText;
+  if(relA.length){
+    _paranStyles();
+    var ASP_WORD={conjunction:'conjunct',sextile:'sextile',square:'square',trine:'trine',opposition:'opposite'};
+    var ASP_TONE={conjunction:['Blended','#8a6a35'],sextile:['Harmonious','#2c6e49'],trine:['Harmonious','#2c6e49'],square:['Challenging','#9b3535'],opposition:['Challenging','#9b3535']};
+    personText=relA.map(function(a){
+      var other=a.p1===planet?a.p2:a.p1;
+      var gen=_aspG[planet+'-'+other+'-'+a.type]||_aspG[other+'-'+planet+'-'+a.type]||'';
+      var angleCtx=(_aspAngle[a.type]||{})[ltype]||'';
+      var tone=ASP_TONE[a.type]||['',''];
+      return '<details class="pc" data-p1="'+planet+'" data-p2="'+other+'" data-a="'+a.type+'" data-ctx="'+angleCtx.replace(/"/g,'&quot;')+'" data-have="'+(gen?'1':'')+'" ontoggle="_rcAspectOpen(this)"><summary>'
+        +'<span class="pg"><span style="color:'+PCOL[planet]+'">'+PSYM[planet]+'</span> <span style="color:'+PCOL[other]+'">'+PSYM[other]+'</span></span>'
+        +'<span class="pm"><span class="pn"><span style="color:'+PCOL[planet]+'">'+(PNAMES[planet]||planet)+'</span> '+ASP_WORD[a.type]+' <span style="color:'+PCOL[other]+'">your '+(PNAMES[other]||other)+'</span></span>'
+        +'<span class="ps">'+a.orb+'° orb</span></span>'
+        +'<span class="pt" style="color:'+tone[1]+';border-color:'+tone[1]+'">'+tone[0]+'</span>'
+        +'<span class="pv">›</span></summary>'
+        +'<div class="pb"><div class="rc-prose rc-asp-text" style="margin:0">'+(gen?gen+(angleCtx?' '+angleCtx:''):'<em style="color:var(--ink-3)">Reading this aspect…</em>')+'</div></div></details>';
+    }).join('');
+  } else {
+    personText='<p style="margin:0;font-family:var(--serif);font-size:0.95rem;color:var(--ink-2);line-height:1.65;font-weight:500">Your '+(PNAMES[planet]||planet)+' stands alone in your chart — nothing softens or complicates it. In this place its energy arrives at full strength, unfiltered and pure.</p>';
   }
-  var personText=relA.length
-    ?relA.slice(0,2).map(function(a){return _buildAspectText(a,planet,ltype);}).filter(Boolean).join('')||('<p style="margin:0;font-family:var(--serif);font-size:0.95rem;color:var(--ink-2);line-height:1.65;font-weight:500">'+PSYM[planet]+' '+(PNAMES[planet]||planet)+' connects with other planets in your chart — its influence here is part of a larger pattern.</p>')
-    :'<p style="margin:0;font-family:var(--serif);font-size:0.95rem;color:var(--ink-2);line-height:1.65;font-weight:500">Your '+(PNAMES[planet]||planet)+' stands alone in your chart — nothing softens or complicates it. In this place its energy arrives at full strength, unfiltered and pure.</p>';
   // ── Power Zone reading ──────────────────────────────────
   var _pzRoles={
     Sun:{MC:'your identity and purpose become visible — you show up as yourself, fully',IC:'your core self roots deeply here — home and who you are become the same thing',ASC:'you arrive as you truly are — confident, present, impossible to overlook',DSC:'your sense of self is reflected through your closest relationships here'},
@@ -2260,7 +2274,7 @@ function openCard(cityName,planet,ltype,_lat,_lng,powerZone){
       +'<div class="rc-slbl">In this place you feel</div><div class="rc-feeling">'+((FEELING[planet]||{})[focus]||'powerfully present')+'.</div>'
       +'<div class="rc-irow"><div class="rc-ibox"><div class="rc-ilbl">Best for</div><div class="rc-itext">'+((BEST_FOR[planet]&&BEST_FOR[planet][ltype])||'')+'</div></div><div class="rc-ibox"><div class="rc-ilbl">Watch for</div><div class="rc-itext">'+((WATCH_FOR[planet]&&WATCH_FOR[planet][ltype])||'')+'</div></div></div>'
       +'<div class="rc-slbl">What\'s activated</div><div class="rc-prose" id="rcActivated">'+((LINE_ACTIVATED[planet]&&LINE_ACTIVATED[planet][ltype])||LINE_DESC[ltype]||'')+' '+((SIGN_MODIFIERS[planet]&&SIGN_MODIFIERS[planet][pd.sign])||'')+'</div>'
-      +'<div class="rc-slbl">Your chart here</div><div class="rc-prose">'+personText+'</div>'+_paranCardHTML(_lat)
+      +'<div class="rc-slbl">Your chart here</div><div>'+personText+'</div>'+_paranCardHTML(_lat)
       +_diveDeeperBtn(cityName,_lat,_lng);
   }
   document.getElementById('readingCard').classList.add('open');
@@ -2268,6 +2282,28 @@ function openCard(cityName,planet,ltype,_lat,_lng,powerZone){
 
 }
 function closeCard(){document.getElementById('readingCard').classList.remove('open');}
+
+// Opens an aspect row on the map card. Rows without a hand-written sentence
+// get their meaning from /api/describe-aspect the first time they're opened
+// (written once per aspect and cached on the server, as on the reading page).
+var _rcAspectCache={};
+function _rcAspectOpen(el){
+  if(!el.open||el.getAttribute('data-have')||el.getAttribute('data-loading'))return;
+  var p1=el.getAttribute('data-p1'),p2=el.getAttribute('data-p2'),a=el.getAttribute('data-a'),ctx=el.getAttribute('data-ctx')||'';
+  var box=el.querySelector('.rc-asp-text');
+  function show(t){el.setAttribute('data-have','1');box.textContent=t+(ctx?' '+ctx:'');}
+  var key=[p1,p2].sort().join('-')+'-'+a;
+  if(_rcAspectCache[key]){show(_rcAspectCache[key]);return;}
+  el.setAttribute('data-loading','1');
+  fetch('/api/describe-aspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planet1:p1,planet2:p2,aspect:a})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      el.removeAttribute('data-loading');
+      if(d&&d.paragraph){_rcAspectCache[key]=d.paragraph;show(d.paragraph);}
+      else box.textContent=ctx||'This aspect links these two parts of your chart.';
+    })
+    .catch(function(){el.removeAttribute('data-loading');box.textContent=ctx||'Couldn\u2019t load this right now. Close and reopen to try again.';});
+}
 
 function resetToForm(){
   document.getElementById('mapScreen').style.display='none';
