@@ -1042,10 +1042,12 @@ function _renderTiles(){
   var scale=Math.pow(2,m.zoomF-z),scaledTile=tileSize*scale;
   ctx.clearRect(0,0,W,H);ctx.fillStyle='#ddeef7';ctx.fillRect(0,0,W,H);
   var cTX=_lngToTileX(m.cx,z),cTY=_latToTileY(m.cy,z);
-  var tilesX=Math.ceil(W/scaledTile)+2,tilesY=Math.ceil(H/scaledTile)+2;
-  var startTX=Math.floor(cTX-tilesX/2),startTY=Math.floor(cTY-tilesY/2);
-  for(var ty=startTY;ty<=startTY+tilesY;ty++){
-    for(var tx=startTX;tx<=startTX+tilesX;tx++){
+  // Load only the map squares on screen, plus a 32px margin (each one is a paid MapTiler request).
+  var halfX=(W/2+32)/scaledTile,halfY=(H/2+32)/scaledTile;
+  var startTX=Math.floor(cTX-halfX),endTX=Math.floor(cTX+halfX);
+  var startTY=Math.floor(cTY-halfY),endTY=Math.floor(cTY+halfY);
+  for(var ty=startTY;ty<=endTY;ty++){
+    for(var tx=startTX;tx<=endTX;tx++){
       if(ty<0||ty>=Math.pow(2,z))continue;
       var img=_loadTile(z,tx,ty);
       var px=(tx-cTX)*scaledTile+W/2,py=(ty-cTY)*scaledTile+H/2;
