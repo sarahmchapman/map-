@@ -351,8 +351,15 @@ function drawMap(R) {
   var DKm = isDark();
   var map = L.map('map', { scrollWheelZoom: false, worldCopyJump: true });
   window._leafletMap = map;
-  L.tileLayer('https://api.maptiler.com/maps/streets-v4/256/{z}/{x}/{y}.png?key=WJmfJTxleU1h9uFM81oA', {
+  var tiles = L.tileLayer('https://api.maptiler.com/maps/streets-v4/256/{z}/{x}/{y}.png?key=WJmfJTxleU1h9uFM81oA', {
     maxZoom: 12, attribution: '© MapTiler © OpenStreetMap contributors' }).addTo(map);
+  // If MapTiler is ever unavailable, use OpenStreetMap so the report never shows a blank map.
+  tiles.on('tileerror', function (e) {
+    if (e.tile._backup) return;
+    e.tile._backup = true;
+    var n = Math.pow(2, e.coords.z), x = ((e.coords.x % n) + n) % n;
+    e.tile.src = 'https://tile.openstreetmap.org/' + e.coords.z + '/' + x + '/' + e.coords.y + '.png';
+  });
   var pts = [];
   function add(lat, lng, mark, name, care) {
     if (lat == null || lng == null) return;
