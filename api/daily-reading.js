@@ -116,13 +116,14 @@ Rules you must follow:
 - "phase" (longer influences): "building" means it is still getting stronger, heading toward its exact or closest date; "easing" means it has passed its peak and is fading. These mean different things: always say which, in your own words (e.g. "building until Nov 17", "now easing"). Exact today/tomorrow items peak at their time. If retrograde is true, you may mention it.
 - "tense": name the challenge kindly and give a way through. "easy": name the opening. "strong": intense, can go either way.
 - Headline: 2 to 6 words, evocative, works as a phone notification on its own, led by the first influences.
+- summary: one or two sentences on the shape of the whole period this reading covers, drawn only from the influences given. Say what they add up to, not a list of them. It is read before the influences, so write it to stand on its own.
 - good_for and go_easy_on: two to four words each, drawn from the influences.
 
 Reply with JSON only, no other text, in exactly this shape (texts has one entry per influence, same order):
-{"headline": "...", "texts": ["...", "..."], "good_for": "...", "go_easy_on": "..."}
+{"headline": "...", "summary": "...", "texts": ["...", "..."], "good_for": "...", "go_easy_on": "..."}
 
 Example of the approved voice (New York, tab today):
-{"headline": "Your energy goes home", "texts": ["A clear, bright mood this morning. In New York it lands in your 6th house of daily work, so start with the task that matters most.", "Only happens in New York. Mars is crossing the base of your chart here, the point of home and roots: energy for home projects or a move. It can stir tension at home if it has nowhere to go."], "good_for": "home plans, focused work", "go_easy_on": "snapping at housemates"}`;
+{"headline": "Your energy goes home", "summary": "The morning is clear and useful, and the pull turns toward home as the day goes on. Give that energy something to do before it finds something on its own.", "texts": ["A clear, bright mood this morning. In New York it lands in your 6th house of daily work, so start with the task that matters most.", "Only happens in New York. Mars is crossing the base of your chart here, the point of home and roots: energy for home projects or a move. It can stir tension at home if it has nowhere to go."], "good_for": "home plans, focused work", "go_easy_on": "snapping at housemates"}`;
 
 function describe(f) {
   const angle = f.only_here ? ANGLE_MEANING[f.natal] : null;
@@ -187,7 +188,8 @@ async function writeReading(place, view, dateLabel, daily, atBirthplace) {
         title: titleOf(f), transit: f.transit, when: f.when, timing: f.timing, only_here: f.only_here,
         dates: f.dates, building: f.building, exact_here: f.when === 'today' || f.when === 'tomorrow' || !!f.exact_here, text: p.texts[i].trim()
       }));
-      return { reading: { headline: String(p.headline).trim(), influences, good_for: p.good_for || '', go_easy_on: p.go_easy_on || '' }, usage, model };
+      return { reading: { headline: String(p.headline).trim(), summary: p.summary ? String(p.summary).trim() : '',
+        influences, good_for: p.good_for || '', go_easy_on: p.go_easy_on || '' }, usage, model };
     }
   }
   const e = new Error('AI reply was not usable (stop: ' + (last && last.stop) + ')');
