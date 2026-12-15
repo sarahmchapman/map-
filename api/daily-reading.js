@@ -116,7 +116,9 @@ Rules you must follow:
 - "phase" (longer influences): "building" means it is still getting stronger, heading toward its exact or closest date; "easing" means it has passed its peak and is fading. These mean different things: always say which, in your own words (e.g. "building until Nov 17", "now easing"). Exact today/tomorrow items peak at their time. If retrograde is true, you may mention it.
 - "tense": name the challenge kindly and give a way through. "easy": name the opening. "strong": intense, can go either way.
 - Headline: 2 to 6 words, evocative, works as a phone notification on its own, led by the first influences.
-- summary: one or two sentences on the shape of the whole period this reading covers, drawn only from the influences given. Say what they add up to, not a list of them. It is read before the influences, so write it to stand on its own.
+- summary: the shape of the whole period this reading covers, drawn only from the influences given. Say what they add up to, not a list of them. It is read before the influences, so write it to stand on its own.
+- summary length by tab: today or tomorrow, one or two sentences. This week, three or four. This month, five or six — it covers the most ground and is the longest of the three.
+- In the week and month summaries, never write "today", "tonight", "tomorrow" or "yesterday". The same summary is shown every day of that period, so those words are wrong by the second day. Name the day ("Monday", "by Thursday") or place it in the period ("early in the week", "midweek", "toward the end of the month"). Only the today and tomorrow summaries may speak about the day itself.
 - good_for and go_easy_on: two to four words each, drawn from the influences.
 
 Reply with JSON only, no other text, in exactly this shape (texts has one entry per influence, same order):
