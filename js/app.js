@@ -757,7 +757,7 @@ function _localSearch(q){
 var SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 var PCOL={Sun:'#c9973f',Moon:'#5a7aa8',Mercury:'#4a8a6a',Venus:'#c0607a',Mars:'#9b3535',Jupiter:'#7a5a30',Saturn:'#6a6055',Uranus:'#3a7a7a',Neptune:'#4a4a9a',Pluto:'#7a4a6a',Chiron:'#2a2a2a',NNode:'#2c6e49',SNode:'#5a9e7a'};
 var PSYM={Sun:'☉',Moon:'☽',Mercury:'☿',Venus:'♀',Mars:'♂',Jupiter:'♃',Saturn:'♄',Uranus:'♅',Neptune:'♆',Pluto:'♇',Chiron:'⚷',NNode:'☊',SNode:'☋'};
-var FOCUS_PLANETS={Love:['Venus','Moon','Neptune','Jupiter'],Career:['Saturn','Sun','Mars','Jupiter'],Healing:['Moon','Neptune','Venus','Pluto'],Self:['Sun','Mars','Mercury','Uranus']};
+var FOCUS_PLANETS={Love:['Venus','Sun','Moon','Jupiter','Neptune','NNode'],Career:['Saturn','Sun','Mars','Jupiter','Uranus'],Healing:['Moon','Neptune','Venus','Pluto'],Self:['Sun','Mars','Mercury','Uranus']};
 var OBL=23.4365;
 
 function n360(x){return((x%360)+360)%360;}
@@ -1302,9 +1302,8 @@ function _handleMapClick(lat,lng,placeName){
   // Find nearest line to the click for normal card
   var nearby=[];
   PALL_PZ.forEach(function(p){
-    if(!toggleState[p]||!acgData[p])return;
+    if(!acgData[p])return;
     ['MC','IC','ASC','DSC'].forEach(function(lt){
-      if(!ltypeState[lt])return;
       var pts=acgData[p][lt];if(!pts)return;
       var best=Infinity,kLat=Math.cos(lat*Math.PI/180);
       for(var i=0;i<pts.length;i++){
@@ -1316,10 +1315,14 @@ function _handleMapClick(lat,lng,placeName){
       }
       // Get the line's longitude at the exact clicked latitude
       var lngHere=_lngAtLat(pts,lat);
-      if(best<Infinity)nearby.push({p:p,lt:lt,d:best,lngHere:lngHere});
+      if(best<Infinity)nearby.push({p:p,lt:lt,d:best,lngHere:lngHere,shown:!!(toggleState[p]&&ltypeState[lt])});
     });
   });
   nearby.sort(function(a,b){return a.d-b.d;});
+  // Read the lines the filters show. If none of those is within orb (3 degrees),
+  // look at every line, so a hidden one is never reported as "no line here".
+  var shownLines=nearby.filter(function(x){return x.shown;});
+  if(shownLines.length&&shownLines[0].d<3)nearby=shownLines;
 
   // Power zone detection:
   // 1. Click must be within 1.5° of at least one line
@@ -1349,7 +1352,8 @@ function _handleMapClick(lat,lng,placeName){
     if(d<bestCD){bestCD=d;nearCity=city.n+(city.c?', '+city.c:'');}
   });
   var initLabel=placeName||nearCity||'This location';
-  openCard(initLabel,bestP,bestLT,lat,lng,inZone.length>=2?inZone:null);
+  var hasHidden=(inZone.length>=2?inZone:nearby.slice(0,1)).some(function(x){return !x.shown;});
+  openCard(initLabel,bestP,bestLT,lat,lng,inZone.length>=2?inZone:null,hasHidden);
   // A searched place already has its proper name; no need to look it up.
   if(placeName){window._resolvedCityName=placeName;return;}
   // Then try GeoNames for better result
@@ -1967,7 +1971,7 @@ function _openReading(lat,lng){
   window.open('/reading.html','_blank');
 }
 
-function openCard(cityName,planet,ltype,_lat,_lng,powerZone){
+function openCard(cityName,planet,ltype,_lat,_lng,powerZone,hasHidden){
   if(!planet||!ltype||!activeChart)return;
   var chart=activeChart,pd=chart.planets[planet],col=PCOL[planet];
   var focus=selectedFocus;
@@ -1984,6 +1988,9 @@ function openCard(cityName,planet,ltype,_lat,_lng,powerZone){
     if(dist<1)distNote='You are <strong>on or very near</strong> this line.';
     else if(dist<3)distNote='You are <strong>within orb</strong> of this line (~'+kmDist+'km). Its influence is active.';
     else farLine=kmDist;
+    if(hasHidden&&distNote)distNote+=powerZone
+      ?' Your filter is hiding some of them on the map. Choose <strong>All</strong> to see every line.'
+      :' Your filter is hiding it on the map. Choose <strong>All</strong> to see every line.';
   }
   var relA=chart.aspects.filter(function(a){return a.p1===planet||a.p2===planet;});
   var _aspG={
