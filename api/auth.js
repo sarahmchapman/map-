@@ -31,6 +31,15 @@ function isMissingTable(err) {
   return /does not exist|could not find the table|schema cache/i.test(err.message || '');
 }
 
+// Works out who is asking from their sign-in token, never from a user_id the
+// browser sends: anyone could send someone else's. Returns null if not signed in.
+async function signedInUser(req) {
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return null;
+  const { data, error } = await supabase.auth.getUser(token);
+  return (error || !data || !data.user || !data.user.id) ? null : data.user;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -102,14 +111,15 @@ export default async function handler(req, res) {
 
     // ── Save profile after magic link confirmed ───────────────
     if (action === 'save_profile') {
-      const { user_id, email, name, birth_date, birth_time, birth_place, birth_lat, birth_lng } = req.body;
-      if (!user_id) return res.status(400).json({ error: 'user_id required' });
+      const { name, birth_date, birth_time, birth_place, birth_lat, birth_lng } = req.body;
+      const user = await signedInUser(req);
+      if (!user) return res.status(401).json({ error: 'Please sign in again and retry.' });
 
       const { error } = await supabase
         .from('profiles')
         .upsert({
-          id: user_id,
-          email,
+          id: user.id,
+          email: user.email,
           name,
           birth_date,
           birth_time,
@@ -124,13 +134,13 @@ export default async function handler(req, res) {
 
     // ── Get profile ──────────────────────────────────────────
     if (action === 'get_profile') {
-      const { user_id } = req.body;
-      if (!user_id) return res.status(400).json({ error: 'user_id required' });
+      const user = await signedInUser(req);
+      if (!user) return res.status(401).json({ error: 'Please sign in again and retry.' });
 
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
-        .eq('id', user_id)
+        .eq('id', user.id)
         .maybeSingle();
 
       if (error) {
@@ -142,8 +152,10 @@ export default async function handler(req, res) {
 
     // ── Save reading ─────────────────────────────────────────
     if (action === 'save_reading') {
-      const { user_id, city_name, city_lat, city_lng } = req.body;
-      if (!user_id) return res.status(400).json({ error: 'user_id required' });
+      const { city_name, city_lat, city_lng } = req.body;
+      const user = await signedInUser(req);
+      if (!user) return res.status(401).json({ error: 'Please sign in again and retry.' });
+      const user_id = user.id;
 
       // Save the reading
       const { error: readingError } = await supabase
