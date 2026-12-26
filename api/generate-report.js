@@ -47,7 +47,7 @@ function filesSeen() {
            inLib: list(path.join(process.cwd(), 'api', '_lib', 'reports')) };
 }
 
-export const ENGINE_VERSION = 'reports engine approved Dec 25, 2026 (full love lists)';
+export const ENGINE_VERSION = 'reports engine approved Dec 25, 2026 (always seven places)';
 const THEMES = ['love', 'career', 'home'];
 const SLICES = 8;   // the city list is fetched in 8 parts so each stays under Vercel's 4.5 MB limit
 const GEONAMES_USER = 'sarahmchapman';   // same account the map uses
