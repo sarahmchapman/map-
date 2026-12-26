@@ -146,7 +146,7 @@ function natalPlanets(chart) {
 const lineOnly = x => !x.reloc || /sits [\d.]+° from/.test(x.why);
 const hardScore = r => r.care.filter(lineOnly).reduce((s, x) => s + x.s, 0) - 0.5 * r.best.filter(lineOnly).reduce((s, x) => s + x.s, 0);
 const NCARE = +(process.env.NCARE || 3);   // Oct 28: 3 places to avoid per report (Sarah)
-function rank(chart, themeKey, allowed, careAllowed) {
+function rank(chart, themeKey, allowed, careAllowed, fill) {
   CH = chart;
   const T = THEMES[themeKey];
   const P = natalPlanets(chart);
@@ -601,6 +601,29 @@ function rank(chart, themeKey, allowed, careAllowed) {
   const N = +(process.env.N || 7);
   const moonLed = !T.pairMatters || !verdict.Moon || verdict.Moon.category !== 'harmonious' ? [] : results.filter(r => r.linePlus >= 0.4 && !core(r) && eligible(r) && r.best.some(x => /^Moon DC\b/.test(x.why) && x.s >= 0.2)).sort((a, b) => b.score - a.score);
   const picked = pickDistinct([...cand, ...byScore.filter(r => !r.notable), ...moonLed.filter(r => r.notable), ...moonLed.filter(r => !r.notable)], N, false).sort((a, b) => b.score - a.score);
+  // Dec 25 (Sarah: we advertise seven places, so every report has seven). Only when a report is still short, the
+  // empty spots are filled in steps; the places already picked never change. Each step takes the best score first:
+  //   1. love: a well-placed Jupiter's DC line (relaxes the Nov 20 Winnipeg rule)
+  //   2. places that pass every other rule but are hard for both other reports (relaxes the Nov 20 Hanalei rule)
+  //   3. any place with a real line or crossing for this report
+  //   4. the best scores left
+  // Never a place shown in another report, or on or near a place to avoid.
+  if (fill && picked.length < N) {
+    const key = r => r.name + '|' + r.lat + '|' + r.lng;
+    const jup = r => T.pairMatters && verdict.Jupiter && verdict.Jupiter.category === 'harmonious' && r.best.some(x => /^Jupiter DC\b/.test(x.why) && x.s >= 0.2);
+    const free = results.filter(r => !r.blocked && !fill.taken(r)).sort((a, b) => b.score - a.score);
+    const steps = [
+      r => r.linePlus >= 0.4 && jup(r) && eligible(r),
+      r => r.linePlus >= 0.4 && (core(r) || jup(r)) && fill.own(key(r)),
+      r => r.linePlus >= 0.4 && core(r),
+      r => r.linePlus >= 0.4,
+      () => true ];
+    for (const ok of steps) for (const r of free) {
+      if (picked.length >= N) break;
+      if (ok(r) && !picked.some(p => km(p, r) < 450)) picked.push(r);
+    }
+    picked.sort((a, b) => b.score - a.score);
+  }
   // Oct 30 (Sarah: The Hague → Amsterdam, Juiz de Fora → Rio): when a much better-known city within
   // 200 km scores at least 85% as well, on the same lines, show that city instead.
   for (let i = 0; i < picked.length; i++) { const p = picked[i];
@@ -687,6 +710,13 @@ function rankAll(chart) {
   const sc = {}; for (const t in raw) for (const r of raw[t].results) { const k = r.name + '|' + r.lat + '|' + r.lng; (sc[k] = sc[k] || {})[t] = r.score; }
   const livable = (k, t) => !sc[k] || Object.keys(sc[k]).filter(u => u !== t).some(u => sc[k][u] > -0.5);
   for (const t in raw) { const keys = new Set(chosen[t].map(c => c.key)); out[t] = rank(chart, t, n => (!home[n] || home[n].t === t) && livable(n, t), k => keys.has(k)); }
+  // Dec 25: a report that is still short is ranked once more with the fill steps (see rank).
+  for (const t in raw) if (out[t].best.length < 7) {
+    const keys = new Set(chosen[t].map(c => c.key));
+    const others = Object.keys(out).filter(u => u !== t).flatMap(u => out[u].best), avoid = Object.values(chosen).flat().map(c => c.r);
+    const taken = r => others.some(o => kmAll(o, r) < 40) || avoid.some(o => kmAll(o, r) < 100);
+    out[t] = rank(chart, t, n => (!home[n] || home[n].t === t) && livable(n, t), k => keys.has(k), { own: n => !home[n] || home[n].t === t, taken });
+  }
   const LABEL = { love: 'love', career: 'career', home: 'home' };
   for (const t in out) for (const p of out[t].best) {
     const also = Object.keys(raw).filter(u => u !== t).filter(u => {
