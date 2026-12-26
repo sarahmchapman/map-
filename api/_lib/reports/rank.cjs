@@ -599,7 +599,8 @@ function rank(chart, themeKey, allowed, careAllowed) {
   const eligible = r => !r.blocked && (!allowed || allowed(r.name + '|' + r.lat + '|' + r.lng));
   const cand = byScore.filter(r => r.notable);
   const N = +(process.env.N || 7);
-  const picked = pickDistinct(cand, N, false).sort((a, b) => b.score - a.score);
+  const moonLed = !T.pairMatters || !verdict.Moon || verdict.Moon.category !== 'harmonious' ? [] : results.filter(r => r.linePlus >= 0.4 && !core(r) && eligible(r) && r.best.some(x => /^Moon DC\b/.test(x.why) && x.s >= 0.2)).sort((a, b) => b.score - a.score);
+  const picked = pickDistinct([...cand, ...byScore.filter(r => !r.notable), ...moonLed.filter(r => r.notable), ...moonLed.filter(r => !r.notable)], N, false).sort((a, b) => b.score - a.score);
   // Oct 30 (Sarah: The Hague → Amsterdam, Juiz de Fora → Rio): when a much better-known city within
   // 200 km scores at least 85% as well, on the same lines, show that city instead.
   for (let i = 0; i < picked.length; i++) { const p = picked[i];
