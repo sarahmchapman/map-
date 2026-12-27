@@ -47,7 +47,7 @@ function filesSeen() {
            inLib: list(path.join(process.cwd(), 'api', '_lib', 'reports')) };
 }
 
-export const ENGINE_VERSION = 'reports engine approved Dec 25, 2026 (always seven places)';
+export const ENGINE_VERSION = 'reports engine approved Dec 26, 2026 (seven places, wording fixes)';
 const THEMES = ['love', 'career', 'home'];
 const OWNER = 'sarah.chapman1@me.com';   // the only account that may use 'remake_list' and 'remake' (remake-reports.html)
 const SLICES = 8;   // the city list is fetched in 8 parts so each stays under Vercel's 4.5 MB limit
