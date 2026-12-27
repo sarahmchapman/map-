@@ -757,7 +757,7 @@ function _localSearch(q){
 var SIGNS=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 var PCOL={Sun:'#c9973f',Moon:'#5a7aa8',Mercury:'#4a8a6a',Venus:'#c0607a',Mars:'#9b3535',Jupiter:'#7a5a30',Saturn:'#6a6055',Uranus:'#3a7a7a',Neptune:'#4a4a9a',Pluto:'#7a4a6a',Chiron:'#2a2a2a',NNode:'#2c6e49',SNode:'#5a9e7a'};
 var PSYM={Sun:'☉',Moon:'☽',Mercury:'☿',Venus:'♀',Mars:'♂',Jupiter:'♃',Saturn:'♄',Uranus:'♅',Neptune:'♆',Pluto:'♇',Chiron:'⚷',NNode:'☊',SNode:'☋'};
-var FOCUS_PLANETS={Love:['Venus','Sun','Moon','Jupiter','Neptune','NNode'],Career:['Saturn','Sun','Mars','Jupiter','Uranus'],Healing:['Moon','Neptune','Venus','Pluto'],Self:['Sun','Mars','Mercury','Uranus']};
+var FOCUS_PLANETS={Love:['Venus','Sun','Moon','Jupiter','Neptune','NNode'],Career:['Saturn','Sun','Mars','Jupiter','Uranus'],Healing:['Moon','Venus','Jupiter','Neptune','Sun'],Self:['Sun','Mars','Mercury','Uranus']};
 var OBL=23.4365;
 
 function n360(x){return((x%360)+360)%360;}
