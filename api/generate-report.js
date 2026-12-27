@@ -49,6 +49,7 @@ function filesSeen() {
 
 export const ENGINE_VERSION = 'reports engine approved Dec 25, 2026 (always seven places)';
 const THEMES = ['love', 'career', 'home'];
+const OWNER = 'sarah.chapman1@me.com';   // the only account that may use 'remake_list' and 'remake' (remake-reports.html)
 const SLICES = 8;   // the city list is fetched in 8 parts so each stays under Vercel's 4.5 MB limit
 const GEONAMES_USER = 'sarahmchapman';   // same account the map uses
 
@@ -164,15 +165,15 @@ async function handle(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   let body = req.body || {};
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-  const theme = body.theme;
-  if (body.action !== 'owned' && !THEMES.includes(theme)) return res.status(400).json({ error: 'theme must be love, career or home' });
+  let theme = body.theme;
+  if (!['owned', 'remake_list', 'remake'].includes(body.action) && !THEMES.includes(theme)) return res.status(400).json({ error: 'theme must be love, career or home' });
 
   // 1. Who is asking
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token) return res.status(401).json({ error: 'not_signed_in' });
   const { data: u, error: uErr } = await supabase.auth.getUser(token);
   if (uErr || !u || !u.user || !u.user.email) return res.status(401).json({ error: 'not_signed_in' });
-  const email = u.user.email.toLowerCase();
+  let email = u.user.email.toLowerCase();
 
   // { "action": "owned" } — which reports this person has bought (for the profile page). Makes nothing.
   if (body.action === 'owned') {
@@ -180,6 +181,24 @@ async function handle(req, res) {
     if (oErr) return res.status(500).json({ error: 'Could not check purchases: ' + oErr.message });
     const owned = THEMES.filter(t => (rows || []).some(b => b.product === 'report_' + t || b.product === 'report_all'));
     return res.status(200).json({ owned });
+  }
+
+  // Owner only (Dec 26): see which saved reports are from an older engine, and remake one buyer's reports
+  // without waiting for them to open one. Uses the same steps below as a buyer's own visit.
+  let remake = null;
+  if (body.action === 'remake_list' || body.action === 'remake') {
+    if (email !== OWNER) return res.status(403).json({ error: 'not_allowed' });
+    if (body.action === 'remake_list') {
+      const { data: rows, error: lErr } = await supabase.from('place_reports').select('email, theme, engine_version, best:report->best').order('email');
+      if (lErr) return res.status(500).json({ error: 'Could not read reports: ' + lErr.message });
+      return res.status(200).json({ reports: (rows || []).map(r => ({ email: r.email, theme: r.theme, places: (r.best || []).length, current: r.engine_version === ENGINE_VERSION })) });
+    }
+    email = String(body.email || '').trim().toLowerCase();
+    const { data: rows, error: rErr } = await supabase.from('place_reports').select('theme').eq('email', email);
+    if (rErr) return res.status(500).json({ error: 'Could not read reports: ' + rErr.message });
+    remake = THEMES.filter(t => (rows || []).some(r => r.theme === t));   // only reports they already have
+    if (!email || !remake.length) return res.status(404).json({ error: 'no saved reports for that email' });
+    theme = remake[0];
   }
 
   // 2. Have they paid for it?
@@ -204,7 +223,7 @@ async function handle(req, res) {
   // 4. Already made?
   const { data: saved } = await supabase.from('place_reports').select('report, birth_key, engine_version')
     .eq('email', email).eq('theme', theme).limit(1);
-  if (saved && saved[0] && saved[0].birth_key === birthKey && saved[0].engine_version === ENGINE_VERSION)
+  if (!remake && saved && saved[0] && saved[0].birth_key === birthKey && saved[0].engine_version === ENGINE_VERSION)
     return res.status(200).json({ report: saved[0].report, cached: true });
 
   // 5. Make it
@@ -220,9 +239,13 @@ async function handle(req, res) {
       blat: lat, blng: lng, bname: (p.birth_place || '').split(',')[0] };
     const reports = buildReports(chart, opts);
     const t2 = Date.now();
-    const rows = [...paid].map(t => ({ email, theme: t, report: reports[t], birth_key: birthKey, engine_version: ENGINE_VERSION }));
+    const rows = (remake ? remake.filter(t => paid.has(t)) : [...paid]).map(t => ({ email, theme: t, report: reports[t], birth_key: birthKey, engine_version: ENGINE_VERSION }));
     const { error: sErr } = await supabase.from('place_reports').upsert(rows, { onConflict: 'email,theme' });
     if (sErr) console.error('Could not save reports:', sErr.message);   // still show the report
+    if (remake) {   // counts only: the owner page never receives the buyer's report itself
+      if (sErr) return res.status(500).json({ error: 'Made, but could not save: ' + sErr.message });
+      return res.status(200).json({ remade: rows.map(r => ({ theme: r.theme, places: (r.report.best || []).length })) });
+    }
     console.log(`generate-report ${email} ${theme}: chart ${t1 - t0} ms, engine ${t2 - t1} ms`);
     return res.status(200).json({ report: reports[theme], cached: false, timing: { chartMs: t1 - t0, engineMs: t2 - t1 } });
   } catch (err) {
