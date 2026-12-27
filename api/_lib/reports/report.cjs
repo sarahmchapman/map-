@@ -93,7 +93,7 @@ function parse(x) {
   if ((m = w.match(/^(.+?) in the relocated 10th(?:, ([\d.]+)° from the MC)?/))) return m[2] ? { kind: 'line', p: m[1], ang: 'MC', orb: +m[2], s: x.s, why: w, in10: true } : { kind: 'house', p: m[1], h: 10, s: x.s, why: w }; // Oct 28: no distance given = house only, not a line
   if ((m = w.match(/^(.+?) ([\d.]+)° from the MC \(/))) return { kind: 'line', p: m[1], ang: 'MC', orb: +m[2], s: x.s, why: w };
   if ((m = w.match(/^(\w+) rules the relocated (\d+)th and sits ([\d.]+)° from the (MC|IC|AC|DC)/))) return { kind: 'near', p: m[1], ang: m[4], orb: +m[3], s: x.s, why: w, rules: +m[2] };
-  if ((m = w.match(/^(?:Saturn rising, )?(.+?)? ?([\d.]+)° from the (MC|IC|AC|DC)/))) return { kind: 'near', p: m[1] || 'Saturn', ang: m[3], orb: +m[2], s: x.s, why: w };
+  if ((m = w.match(/^(?:Saturn rising, |(.+?) )([\d.]+)° from the (MC|IC|AC|DC)/))) return { kind: 'near', p: m[1] || 'Saturn', ang: m[3], orb: +m[2], s: x.s, why: w };
   if (/rules your natal 10th and the MC here/.test(w)) return { kind: 'ruler', s: x.s, why: w };
   if (/both lights together/.test(w)) return { kind: 'union', s: x.s, why: w };
   if ((m = w.match(/^(.+?) (?:inside the|in) relocated (\d+)/)) || (m = w.match(/^(.+?) inside the relocated (\d+)/))) return { kind: 'house', p: m[1], h: +m[2], s: x.s, why: w };
@@ -117,7 +117,7 @@ function card(p, theme, rank) {
   let leadPlanet = lead ? lead.p : (helps[0] ? helps[0].p1 : null);
   if (lead) {
     const opts = LEAD[theme][K(lead.p) + lead.ang];
-    const meaning = opts ? opts[(rank + 1) % opts.length] : `${GENERAL[K(lead.p)] || 'its themes'} come to the fore.`;
+    const meaning = opts ? opts[(rank + 1) % opts.length] : `${GENERAL[K(lead.p)] || 'its themes'} ${['Moon', 'NNode'].includes(K(lead.p)) ? 'comes' : 'come'} to the fore.`;
     sentences.push(`${subj(lead.p)} is ${ANGP[lead.ang]} here (${lead.orb < 0.5 ? 'almost exactly' : lead.orb.toFixed(1) + '° away'}): ${meaning}`);
     const second = lines.find(l => l !== lead && l.p !== lead.p);
     if (second) {
@@ -148,7 +148,13 @@ function card(p, theme, rank) {
       // Oct 31 (Sarah, New York): only a crossing the engine calls hard counts (Saturn × Pluto isn't hard for her).
       care.some(c => c.kind === 'paran' && [c.p1, c.p2].some(q => q === 'Saturn' || q === 'Chiron') && (c.a1 === 'DC' || c.a2 === 'DC') && c.s >= 0.1 && /difficult|weigh|challenging|wounds|burden/.test(c.why)) ||
       care.some(c => /Chiron inside the relocated 7th/.test(c.why));
-    if (mayNotLast) sentences.push('Love finds you here, but it may not last without real work: Saturn or Chiron sits on your partnership angle too.');
+    if (mayNotLast) {   // Dec 26: say which planet it is, and where it really is
+      const sc = care.filter(c => (c.p === 'Saturn' || c.p === 'Chiron') && c.s >= 0.1);
+      const onDC = sc.find(c => c.ang === 'DC'), in7 = sc.find(c => c.h === 7);
+      const where = onDC ? `${onDC.p} ${onDC.orb <= 3 ? 'sits on' : 'is near'} your partnership angle too`
+        : in7 ? `${in7.p} is in your house of partnership too` : 'a crossing with Saturn or Chiron touches your partnership angle too';
+      sentences.push(`Love finds you here, but it may not last without real work: ${where}.`);
+    }
   }
   const tagKey = union && theme === 'love' && !lead ? 'SunMoon' : K(leadPlanet || lead && lead.p || '');
   let tag = rank === 1 ? 'Your strongest' : (TAG[theme][tagKey] || 'A good fit');
@@ -179,7 +185,9 @@ function careCard(p, theme) {
                career: ['Best avoided for work and money.', 'Not where you want to build a career.', 'A hard place for work and recognition: best avoided.'],
                home: ['Best avoided as a place to live.', 'Not where you want to put down roots.', 'A hard place to feel at home: best avoided.'] }[theme];
   s.push(AV[(CARE_I++) % 3]);
-  const lines = care.filter(c => c.kind === 'line' || c.kind === 'near').slice(0, 2).map(c => ({ planet: c.p, label: `${nm(c.p)} ${c.orb.toFixed(1)}° from ${c.ang}` }));
+  const lines = care.filter(c => c.kind === 'line' || c.kind === 'near')
+    .filter((c, i, a) => a.findIndex(d => d.p === c.p && d.ang === c.ang) === i).slice(0, 2)   // Dec 26: the same planet on the same angle is shown once
+    .map(c => ({ planet: c.p, label: `${nm(c.p)} ${c.orb.toFixed(1)}° from ${c.ang}` }));
   const parans = care.filter(c => c.kind === 'paran').slice(0, 1).map(x => ({ p1: x.p1, p2: x.p2, label: `${nm(x.p1)} ${x.a1} × ${nm(x.p2)} ${x.a2}${x.lat != null ? ' · ' + Math.abs(x.lat).toFixed(1) + '°' + (x.lat >= 0 ? 'N' : 'S') : ''}`, effect: 'caution' }));
   return { city: p.display || p.name, spot: p.spot || '', country: p.country, lat: p.lat, lng: p.lng, lines, parans, text: s.join(' ') };
 }
