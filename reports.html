@@ -72,6 +72,10 @@ html,body{font-family:var(--sans);background:var(--paper);color:var(--ink);margi
 .buy-btn{font-size:12.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--paper);background:var(--gold);border:none;border-radius:0;padding:.9rem 1.4rem;min-height:44px;cursor:pointer;transition:background .25s;display:inline-block;width:100%}
 .buy-btn:hover{background:var(--ink)}
 .buy-btn:disabled{opacity:.5;cursor:wait}
+/* A report this person already owns: "Purchased" in place of the price, "Read" in place of the buy button */
+.read-btn{font-size:12.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--paper);background:var(--ink);padding:.9rem 1.4rem;min-height:44px;display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none;transition:background .25s}
+.read-btn:hover{background:var(--gold)}
+.report-price.owned{font-family:var(--sans);font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--harm);line-height:1.6rem}
 
 /* ── All three ── */
 .bundle{background:var(--paper);border:.5px solid var(--gold);border-radius:10px;padding:1.8rem 1.6rem;text-align:center;margin-bottom:1.5rem}
@@ -158,7 +162,7 @@ html[data-theme="dark"]{--harm:#8fcb9c;--dyn:#e0b773;--chal:#e8a894}
 
   <!-- The three reports -->
   <h2 class="section-heading">Choose your report</h2>
-  <p class="section-sub">One report for the part of life you're thinking about most, or all three together.</p>
+  <p class="section-sub" id="reportsSub">One report for the part of life you're thinking about most, or all three together.</p>
 
   <div class="report-grid">
     <div class="report-tile">
@@ -193,7 +197,7 @@ html[data-theme="dark"]{--harm:#8fcb9c;--dyn:#e0b773;--chal:#e8a894}
     <button class="buy-btn" data-product="report_all" data-label="Get all three">Get all three</button>
   </div>
 
-  <p class="fineprint">You'll be taken to a secure checkout. Please pay with the email you use for elsewhereastro: your report is built from the birth details saved to that account, and you'll be asked to add them if you haven't yet.</p>
+  <p class="fineprint" id="checkoutNote">You'll be taken to a secure checkout. Please pay with the email you use for elsewhereastro: your report is built from the birth details saved to that account, and you'll be asked to add them if you haven't yet.</p>
   <p class="fineprint">Already bought a report? <a href="/profile.html">Find it on your profile.</a></p>
   <p class="fineprint" style="margin-top:1.2rem;font-size:0.85rem">For entertainment purposes only.</p>
 
@@ -249,6 +253,44 @@ async function buyReport(btn) {
 document.querySelectorAll('.buy-btn').forEach(function(btn){
   btn.addEventListener('click', function(){ buyReport(btn); });
 });
+
+// Dec 28: signed-in visitors see "Read" on the reports they already own and a buy button only on
+// the rest. The bundle is hidden once they own any report, because it would sell them that one again.
+// If the check fails, the page stays as it is for everyone else.
+(async function showOwned(){
+  try {
+    var s = _sbBuy && (await _sbBuy.auth.getSession()).data.session;
+    if (!s) return;
+    var r = await fetch('/api/generate-report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.access_token },
+      body: JSON.stringify({ action: 'owned' })
+    });
+    var d = await r.json();
+    var owned = (r.ok && d && d.owned) || [];
+    if (!owned.length) return;
+    owned.forEach(function(theme){
+      var btn = document.querySelector('.report-tile .buy-btn[data-product="report_' + theme + '"]');
+      if (!btn) return;
+      var tile = btn.parentNode, name = tile.querySelector('.report-name').textContent;
+      var price = tile.querySelector('.report-price');
+      price.className = 'report-price owned';
+      price.textContent = '✦ Purchased';
+      var a = document.createElement('a');
+      a.className = 'read-btn';
+      a.href = '/my-report.html?theme=' + theme;
+      a.textContent = 'Read';
+      a.setAttribute('aria-label', 'Read your ' + name + ' report');
+      tile.replaceChild(a, btn);
+    });
+    document.querySelector('.bundle').style.display = 'none';
+    var all = !document.querySelector('.report-tile .buy-btn');
+    document.getElementById('reportsSub').textContent = all
+      ? 'All three are yours. Open any of them below.'
+      : 'Read the ones you have, or add another part of life.';
+    if (all) document.getElementById('checkoutNote').style.display = 'none';
+  } catch (e) { console.warn('owned check failed:', e.message); }
+})();
 
 // Coming back from Stripe with the browser's Back button can restore this
 // page with the buttons still disabled; reset them.
