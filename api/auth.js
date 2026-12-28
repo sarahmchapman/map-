@@ -244,7 +244,7 @@ export default async function handler(req, res) {
       const { error: authErr } = await supabase.auth.admin.deleteUser(userId);
       if (authErr) {
         console.error('delete_account auth user:', authErr.message);
-        return res.status(500).json({ error: 'Your details were removed, but the account itself could not be closed. Please write to elsewhereastro@gmail.com and we will finish it.', reason: authErr.message });
+        return res.status(500).json({ error: 'Your details were removed, but the account itself could not be closed. Please write to hello@elsewhereastro.com and we will finish it.', reason: authErr.message });
       }
 
       console.log('delete_account completed for', userId);
