@@ -333,7 +333,7 @@ html[data-theme="dark"] #citySuggestions,html[data-theme="dark"] #placeSuggestio
   <div class="top-bar">
     <span class="site-wordmark" style="margin-right:.75rem;flex-shrink:0">elsewhere<span class="astro">astro</span></span>
     <div class="bar-id"><div class="bar-name" id="barName">—</div><div class="bar-meta" id="barMeta">—</div></div>
-  <a class="mapguide-btn" href="/map-guide.html" style="text-decoration:none">✦ <span class="btn-long">Get your </span>Map Guide</a> <a class="mapguide-btn" href="/reports.html" style="text-decoration:none">✦ <span class="btn-long">Best Places </span>Reports</a> <button class="new-btn" onclick="resetToForm()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>New chart</button>
+  <a class="mapguide-btn" id="mapGuideLink" href="/map-guide.html" style="text-decoration:none">✦ <span class="btn-long" id="mapGuideVerb">Get your </span>Map Guide</a> <a class="mapguide-btn" href="/reports.html" style="text-decoration:none">✦ <span class="btn-long">Best Places </span>Reports</a> <button class="new-btn" onclick="resetToForm()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>New chart</button>
     <button class="new-btn" id="accountBtn" onclick="openAccountModal()" style="display:none">Profile</button>
     <button class="new-btn" id="signInBtn" onclick="openAuthModal()" style="display:none">Sign in</button>
   </div>
@@ -595,6 +595,29 @@ function buyMapGuide() {
     if (btn) { btn.disabled = false; btn.textContent = '✦ Get your Map Guide'; }
   });
 }
+</script>
+<script>
+// Dec 28: someone who is signed in and already owns the Map Guide gets "Read your Map Guide",
+// which opens it. Everyone else keeps "Get your Map Guide" (the sales page). Runs whenever
+// app.js updates the sign-in buttons. If the check fails, the button simply stays as it was.
+(function(){
+  var link=document.getElementById('mapGuideLink'), verb=document.getElementById('mapGuideVerb');
+  if(!link||!verb||typeof updateAuthUI!=='function') return;
+  var asked=null, original=updateAuthUI;
+  function show(owns){ link.href=owns?'/report.html':'/map-guide.html'; verb.textContent=owns?'Read your ':'Get your '; }
+  function sync(){
+    var email=(_currentUser&&_currentUser.email)||null;
+    if(email===asked) return;
+    asked=email; show(false);
+    if(!email) return;
+    fetch('/api/check-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email})})
+      .then(function(r){return r.json();})
+      .then(function(d){ if(asked===email) show(!!(d&&d.hasAccess)); })
+      .catch(function(){ if(asked===email) asked=null; });
+  }
+  updateAuthUI=function(){ var out=original.apply(this,arguments); sync(); return out; };
+  sync();
+})();
 </script>
 <script>
 // Phones: the filters and the guide open as sheets over the map.
