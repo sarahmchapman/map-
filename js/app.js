@@ -9,13 +9,17 @@ var _sb = null;
 var _currentUser = null;
 var _currentProfile = null;
 
+// Shows the front page again if index.html hid it while the map was opening.
+function revealPage() { document.documentElement.style.visibility = 'visible'; }
+
 function initSupabase() {
-  if (typeof supabase === 'undefined') return;
+  if (typeof supabase === 'undefined') { revealPage(); return; }
   _sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   // Check if returning from magic link or profile page
   var autoLogin = localStorage.getItem('elsewhere_autologin') === '1'
-    || window.location.search.indexOf('fromprofile=1') > -1;
+    || window.location.search.indexOf('fromprofile=1') > -1
+    || !!(document.getElementById('chartForm') && window._fromSitePage);
   if (autoLogin) {
     localStorage.removeItem('elsewhere_autologin');
     window.history.replaceState({}, '', '/');
@@ -26,8 +30,10 @@ function initSupabase() {
     if (result.data && result.data.session) {
       _currentUser = result.data.session.user;
       onUserSignedIn(_currentUser, autoLogin);
+    } else {
+      revealPage();
     }
-  });
+  }).catch(revealPage);
 
   // Listen for auth changes
   _sb.auth.onAuthStateChange(function(event, session) {
@@ -51,9 +57,11 @@ function onUserSignedIn(user, autoSubmit) {
         prefillForm(_currentProfile, autoSubmit);
       } else {
         saveProfileFromForm(user);
+        revealPage();
       }
       updateAuthUI(true);
     }).catch(function(err) {
+      revealPage();
       console.error('Profile load error:', err);
       updateAuthUI(true);
     });
@@ -95,6 +103,8 @@ function prefillForm(profile, autoSubmit) {
       var form = document.getElementById('chartForm');
       if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     }, 400);
+  } else if (autoSubmit) {
+    revealPage();
   }
 }
 
