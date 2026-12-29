@@ -37,9 +37,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
-// Hide form instantly if coming from profile — prevents flash
-if (window.location.search.indexOf('fromprofile=1') > -1) {
+// Coming back from another page on this site: hide the form while the map opens,
+// so it doesn't flash. app.js shows the page again; the timer is a safety net.
+window._fromSitePage = document.referrer.indexOf(window.location.origin + '/') === 0;
+if (window._fromSitePage || window.location.search.indexOf('fromprofile=1') > -1) {
   document.documentElement.style.visibility = 'hidden';
+  setTimeout(function() { document.documentElement.style.visibility = 'visible'; }, 4000);
 }
 </script>
 <script>
@@ -433,7 +436,7 @@ html[data-theme="dark"] #citySuggestions,html[data-theme="dark"] #placeSuggestio
 </div>
 
 <script src="descriptions.js?v=5"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/app.js?v=12"></script>
 <script src="js/engine.js?v=2"></script>
 
 <script>
