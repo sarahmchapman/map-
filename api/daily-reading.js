@@ -27,6 +27,18 @@ import { createClient } from '@supabase/supabase-js';
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY,
   { auth: { autoRefreshToken: false, persistSession: false } });
 
+// ── Changing the wording ────────────────────────────────────────────────
+// A reading is written once and then kept: one day has one reading, one week
+// one, one month one. So editing SYSTEM below changes nothing for anyone who
+// already has a reading in hand — they would keep the old wording until the
+// day, the week or the month ran out.
+//
+// ADD ONE TO THIS NUMBER whenever you change the writing rules in SYSTEM.
+// It travels back with every reading. When a phone sees a number higher than
+// the one it has, it throws away every reading it is holding and asks for
+// them again in the new wording. Leave it alone for any other kind of edit.
+const WORDING = 2;
+
 const MODEL = process.env.DAILY_MODEL || 'claude-sonnet-5-5';
 const GEONAMES_USER = process.env.GEONAMES_USER || 'sarahmchapman';   // same account the map uses
 const SITE = (process.env.SITE_URL || 'https://elsewhereastro.com').replace(/\/$/, '');
@@ -257,7 +269,7 @@ export default async function handler(req, res) {
       Math.cos(toRad(lat)) * Math.cos(toRad(blat)) * Math.cos(toRad(lng - blng))));
     const { reading, usage, model } = await writeReading(place, view, daily.date, daily, km < 50);
     return res.status(200).json({ place, view, date: daily.date, house_system: daily.relocated.house_system,
-      reading, model, usage });
+      wording: WORDING, reading, model, usage });
   } catch (err) {
     console.error('daily-reading failed:', err);
     return res.status(500).json({ error: 'daily-reading failed: ' + err.message, raw: err.raw });
