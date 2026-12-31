@@ -1084,7 +1084,9 @@ function _renderOverlay(){
     var paths=[],seg=[];
     for(var i=0;i<pts.length;i++){
       var p=_ll2px(pts[i][0],pts[i][1]);
-      if(seg.length>0&&Math.abs(p.x-seg[seg.length-1].x)>W*0.45){if(seg.length>1)paths.push(seg);seg=[];}
+      // Cut the line where it leaves one edge of the world and comes back on the other:
+      // a jump of more than half the world's width (128px at zoom 0, doubling each zoom).
+      if(seg.length>0&&Math.abs(p.x-seg[seg.length-1].x)>128*Math.pow(2,m.zoomF)){if(seg.length>1)paths.push(seg);seg=[];}
       seg.push(p);
     }
     if(seg.length>1)paths.push(seg);
