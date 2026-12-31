@@ -37,7 +37,7 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
 // It travels back with every reading. When a phone sees a number higher than
 // the one it has, it throws away every reading it is holding and asks for
 // them again in the new wording. Leave it alone for any other kind of edit.
-const WORDING = 2;
+const WORDING = 3;
 
 const MODEL = process.env.DAILY_MODEL || 'claude-sonnet-5-5';
 const GEONAMES_USER = process.env.GEONAMES_USER || 'sarahmchapman';   // same account the map uses
@@ -121,6 +121,7 @@ Voice: short and to the point, warm, plain English, a little poetic but never va
 Rules you must follow:
 - Write one short text for EACH influence given, in the same order, and nothing else. Never add other planets, aspects, signs or houses.
 - Each text: one or two short sentences. Do not repeat the influence's name at the start; the app shows it above your text.
+- Each text must make sense read completely alone: people open them one at a time, in any order, from the list or from the wheel. Never lean on another text. No "also", "again", "too", "another", "as well", "the same house" or "meanwhile" that points back at one, and always name the house or area of life in full.
 - Say where it lands using what is supplied: "lands_in" (a house of the chart for this place) or, for a relocated angle, "angle" (its meaning). Do not invent meanings.
 - If only_here is true, say it only happens in this place (e.g. "Only happens in New York.").
 - If at_birthplace is true, mention once, naturally, that this is where they were born, e.g. "in London, where you were born".
